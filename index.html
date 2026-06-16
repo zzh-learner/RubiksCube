@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3x3 魔方</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main id="app" aria-label="Physical 3x3 Rubik's cube">
+    <div class="toolbar">
+      <button id="scramble" type="button">Scramble</button>
+      <button id="reset" type="button">Reset</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="mute" class="icon-btn" type="button" title="Toggle sound">🔊</button>
+      <div class="stats">
+        <span id="move-count">0 moves</span>
+        <span class="stats-sep">|</span>
+        <span id="timer">0:00.0</span>
+      </div>
+      <div id="status" class="status" aria-live="polite">Ready</div>
+    </div>
+    <div class="touch-hint" id="touch-hint">
+      Drag faces to turn &middot; Right-drag or two-finger to orbit
+    </div>
+    <div class="corner-mark">3x3</div>
+  </main>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/tween.umd.js"></script>
+  <script src="./vendor/OrbitControls.js"></script>
+  <script src="./vendor/RoundedBoxGeometry.js"></script>
+  <script src="./src/scene.js"></script>
+  <script src="./src/cube.js"></script>
+  <script src="./src/effects.js"></script>
+  <script src="./src/interaction.js"></script>
+  <script src="./src/keyboard.js"></script>
+  <script src="./src/stats.js"></script>
+  <script src="./src/controls.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
