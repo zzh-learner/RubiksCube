@@ -264,6 +264,25 @@
   /* ---- Pointer events ---- */
   function onPointerDown(event) {
     var renderer = RC.renderer;
+
+    // Second touch finger arrives while a single-finger face-turn is in
+    // progress: hand the gesture over to OrbitControls. Snap the partial turn
+    // to the nearest 90° (without recording a move), then stop tracking so
+    // OrbitControls owns the (now two-finger) zoom/rotate. Desktop is
+    // unaffected: pointerType === 'mouse' never enters this branch.
+    if (
+      event.pointerType === 'touch' &&
+      _activeGesture &&
+      _activeGesture.pivot &&
+      event.pointerId !== _activeGesture.pointerId
+    ) {
+      var gesture = _activeGesture;
+      _activeGesture = null;
+      renderer.domElement.classList.remove('dragging');
+      cancelGestureForOrbit(gesture);
+      return;
+    }
+
     if (event.button !== 0 || _busy) return;
 
     var hit = getHit(event);
@@ -341,6 +360,42 @@
         setStatus('Ready');
         RC.updateButtons();
         fireMoveComplete(gesture.axisName, gesture.layerCoordinate, targetAngle);
+      })
+      .start();
+  }
+
+  /*
+   * Called when a second touch finger lands while a single-finger face-turn is
+   * in progress (pivot already established). We smoothly snap the partial turn
+   * to the nearest 90° (mirroring releaseGesture's snap), then hand control to
+   * OrbitControls for the two-finger zoom/rotate.
+   *
+   * Deliberate differences from releaseGesture:
+   *  - No releasePointerCapture: the first finger's capture stays on the
+   *    canvas; releasing it can break OrbitControls' multi-pointer tracking.
+   *  - No fireMoveComplete: this is an interrupted gesture, not a completed
+   *    turn — recording it would pollute move count / undo history.
+   */
+  function cancelGestureForOrbit(gesture) {
+    _busy = true;
+    setStatus('Snapping');
+    RC.updateButtons();
+
+    var targetAngle = snapAngle(gesture.currentAngle);
+    var state = { angle: gesture.currentAngle };
+
+    new TWEEN.Tween(state)
+      .to({ angle: targetAngle }, 180)
+      .easing(TWEEN.Easing.Back.Out)
+      .onUpdate(function () {
+        setPivotRotation(gesture.pivot, gesture.axisName, gesture.axisSign, state.angle);
+      })
+      .onComplete(function () {
+        setPivotRotation(gesture.pivot, gesture.axisName, gesture.axisSign, targetAngle);
+        finishPivot(gesture.pivot, gesture.selected);
+        _busy = false;
+        setStatus('Ready');
+        RC.updateButtons();
       })
       .start();
   }
