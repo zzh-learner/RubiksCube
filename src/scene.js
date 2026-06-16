@@ -12,14 +12,38 @@
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x11151a);
 
+  /* ---- Viewport helpers ---- */
+  // 手机浏览器中 window.innerHeight 会随地址栏动态变化，visualViewport 更可靠。
+  function getViewportSize() {
+    var vv = window.visualViewport;
+    if (vv && vv.width && vv.height) {
+      return { width: vv.width, height: vv.height };
+    }
+    return { width: window.innerWidth, height: window.innerHeight };
+  }
+
+  // 横屏用 38°，竖屏按比例放大（最多 52°），让魔方在窄屏也能填满宽度。
+  function computeFovByAspect(aspect) {
+    var BASE_FOV = 38;
+    var MAX_FOV = 52;
+    if (aspect >= 1) return BASE_FOV;
+    return Math.min(MAX_FOV, BASE_FOV + (1 - aspect) * 24);
+  }
+
   /* ---- Camera ---- */
-  var camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+  var initialSize = getViewportSize();
+  var camera = new THREE.PerspectiveCamera(
+    computeFovByAspect(initialSize.width / initialSize.height),
+    initialSize.width / initialSize.height,
+    0.1,
+    100
+  );
   camera.position.set(4.8, 4.0, 5.8);
 
   /* ---- Renderer ---- */
   var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(initialSize.width, initialSize.height);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -84,11 +108,24 @@
   scene.add(floor);
 
   /* ---- Resize ---- */
-  window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  function applyResize() {
+    var size = getViewportSize();
+    camera.aspect = size.width / size.height;
+    camera.fov = computeFovByAspect(camera.aspect);
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(size.width, size.height);
+  }
+
+  window.addEventListener('resize', applyResize);
+  window.addEventListener('orientationchange', function () {
+    // 旋转后尺寸更新可能有延迟，多帧兜底确保同步。
+    setTimeout(applyResize, 0);
+    setTimeout(applyResize, 150);
   });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyResize);
+    window.visualViewport.addEventListener('scroll', applyResize);
+  }
 
   /* ---- Animation loop ---- */
   function animate(time) {
