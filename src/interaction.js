@@ -264,7 +264,6 @@
   /* ---- Pointer events ---- */
   function onPointerDown(event) {
     var renderer = RC.renderer;
-    var controls = RC.controls;
     if (event.button !== 0 || _busy) return;
 
     var hit = getHit(event);
@@ -273,7 +272,6 @@
     event.preventDefault();
     renderer.domElement.setPointerCapture(event.pointerId);
     renderer.domElement.classList.add('dragging');
-    controls.enabled = false;
     _activeGesture = {
       pointerId: event.pointerId,
       hit: hit,
@@ -311,7 +309,6 @@
 
   function releaseGesture(event) {
     var renderer = RC.renderer;
-    var controls = RC.controls;
     if (!_activeGesture || _activeGesture.pointerId !== event.pointerId) return;
 
     renderer.domElement.classList.remove('dragging');
@@ -319,7 +316,6 @@
 
     if (!_activeGesture.pivot) {
       _activeGesture = null;
-      controls.enabled = true;
       setStatus('Ready');
       RC.updateButtons();
       return;
@@ -342,7 +338,6 @@
         setPivotRotation(gesture.pivot, gesture.axisName, gesture.axisSign, targetAngle);
         finishPivot(gesture.pivot, gesture.selected);
         _busy = false;
-        controls.enabled = true;
         setStatus('Ready');
         RC.updateButtons();
         fireMoveComplete(gesture.axisName, gesture.layerCoordinate, targetAngle);
